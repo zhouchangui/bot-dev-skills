@@ -26,7 +26,7 @@ description: "Unified pre-landing review: goal acceptance check + Adversarial/Ch
 
 ### 维度 B：Dual-Axis（目标验收、架构同构 & Standards）
 - **目标验收与 Spec**：逐条核对 `AC-1..N` 代码与最新实测证据（缺项即 P0）；对照 `Out of Scope (Cut List)` 严查 Scope Creep。
-- **架构同构一致性与封装边界**：只读对照同域老模块、`GLOSSARY.md` 与 `docs/adr/`——严查平行风格分裂、同概念异名、违背既有 ADR，以及**跨过模块公开入口私引内部子文件/私有状态**。
+- **架构同构一致性与封装边界**：只读对照 `AGENTS.md`、同域老模块、`GLOSSARY.md` 与 `docs/adr/`——严查违背既有框架/目录分布约束、重复建设、平行风格分裂、同概念异名、违背既有 ADR，以及**跨过模块公开入口私引内部子文件/私有状态**。
 - **测试真伪与公开接缝**：测试只穿公开接口、覆盖失败路径且反转分支必红；跨层生产/消费同步改动必含无 Mock 往返契约测试。
 - **Standards & 坏味道**：项目明文规范优先，次查重复逻辑、神秘命名、过长参数团、过长开关、霰弹枪修改（改一概念牵连 4–5 文件）与消息链过长（跳过 linter 已管格式项）。
 

@@ -1,8 +1,8 @@
 # bot-dev-skills
 
-**一套独立自包含、零运行时包袱的 `9 + 1` AI 研发流水线技能体系。**
+**一套独立自包含、零运行时包袱的 `10 + 1` AI 研发流水线技能体系。**
 
-把第一性原理必要性审查、构思澄清、工程深审与纵向切片、极简 TDD、紧反馈根因调试、有界质量收敛闭环、多维合入评审、确定性校验、受控交付与环境复盘收敛成一条低阻力的固定骨干流程；开箱支持 **[skills.sh](https://skills.sh) 一键安装（`npx skills add`）**，也支持纯 Node.js（`>=22`）单源编译投递到 **DSH**、**Antigravity / Codex（`.agents/skills`）** 与 **Claude Code（`.claude/skills`）**。
+把项目冷启动初始化、第一性原理必要性审查、构思澄清、工程深审与纵向切片、极简 TDD、紧反馈根因调试、有界质量收敛闭环、多维合入评审、确定性校验、受控交付与环境复盘收敛成一条低阻力的固定骨干流程；开箱支持 **[skills.sh](https://skills.sh) 一键安装（`npx skills add`）**，也支持纯 Node.js（`>=22`）单源编译投递到 **DSH**、**Antigravity / Codex（`.agents/skills`）** 与 **Claude Code（`.claude/skills`）**。
 
 ---
 
@@ -21,9 +21,10 @@
 
 ---
 
-## 流水线全景（9 + 1）
+## 流水线全景（10 + 1）
 
 ```text
+/bot-init (Pre. 目录盘点与 AGENTS.md 初始化)
 /bot-auto (一键全流程编排)
    └──▶ /bot-think ──▶ /bot-plan ──▶ /bot-build (or /bot-debug) ──▶ /bot-verify ⇄ /bot-review ──▶ /bot-ship ──▶ /bot-retro
 ```
@@ -31,7 +32,8 @@
 | 技能 | 阶段 | 核心职责 | 硬闸门 |
 | --- | --- | --- | --- |
 | `bot` | 总路由（DSH） | 列出阶段地图与铁律，按路径按需直读 | — |
-| `/bot-auto` | 0. 全流程自动编排 | 断点嗅探续跑 + 按 S/M/L 智能跳步并串起全流程，**内置有界 `Verify ⇄ Review ⇄ Fix` 质量收敛闭环（含目标验收矩阵、M/L 账本落盘、P0/P1/P2 分级、双熔断与 L 级并发隔离）** | **统一守三道闸门** |
+| `/bot-init` | Pre. 项目初始化 | **目标目录以下 6 类静默盘点 + 5 类缺口多轮正文追问**，生成简洁目录树与按需加载 `AGENTS.md`（固化技术栈/架构/目录分布/编码规范防一致性分裂与重复建设、尊重既有配置与零密钥泄露、存量 `.bak` 与软链防护、双向嵌套 Git 防护与受控建库、可选 `CLAUDE.md` 指针） | 写盘/Git 预览确认；远端建库及可选 `commit`/`push` 过确认/闸门 |
+| `/bot-auto` | 0. 全流程自动编排 | 断点嗅探续跑 + 缺 `AGENTS.md` 轻提示 + 按 S/M/L 智能跳步并串起全流程，**内置有界 `Verify ⇄ Review ⇄ Fix` 质量收敛闭环（含目标验收矩阵、M/L 账本落盘、P0/P1/P2 分级、双熔断与 L 级并发隔离）** | **统一守三道闸门** |
 | `/bot-think` | 1. 构思与澄清 | **第一性原理功能必要性审查（反 XY Problem / 减法四问 / Cut List / Option 0）**、**决策树多轮前沿深度追问（术语挑刺 + 极端场景拷问 + 零静默假设）**、**双模式设计系统定调（Marketing vs Workbench，`DESIGN.md`/HTML 预览）**、2–3 套备选方案、`GLOSSARY.md`/ADR/设计落盘 | **闸门 #1** |
 | `/bot-plan` | 2. 规格与切片 | **同构一致性基线**、**深模块删除检验与四档依赖接缝**、**前置 `One-way door` 识别**、ASCII 数据流与故障点、**UI 双模式五态 / Skeleton Test**、带 `Touched Paths` 的垂直切片 | **闸门 #1**（新增大改时） |
 | `/bot-build` | 3. 极简实现（TDD 分流） | **同构侦察与跨入口私引禁令** + 复用阶梯 + 公开接缝 TDD / Spike / **现代原生 Web 与 UI 工艺** + 删除检验与局部性收口 | **闸门 #2**（建分支前） |
@@ -52,7 +54,7 @@
 适用于 **Antigravity、Claude Code、Codex、Cursor、Windsurf** 等所有兼容 [Agent Skills](https://agentskills.io/) / [skills.sh](https://skills.sh) 的编程 Agent：
 
 ```bash
-# 安装全部 9 个技能到当前项目（默认写入 .agents/skills/ 并按所选宿主自动链接）
+# 安装全部 10 个技能到当前项目（默认写入 .agents/skills/ 并按所选宿主自动链接）
 npx skills add zhouchangui/bot-dev-skills
 
 # 全局安装（对本机所有项目生效）
@@ -62,7 +64,7 @@ npx skills add zhouchangui/bot-dev-skills -g
 npx skills add zhouchangui/bot-dev-skills --list
 
 # 仅按需安装单个或指定技能（各技能均自包含所需 references/ui-craft.md）
-npx skills add zhouchangui/bot-dev-skills --skill bot-auto --skill bot-think
+npx skills add zhouchangui/bot-dev-skills --skill bot-init --skill bot-auto --skill bot-think
 ```
 
 > 非交互 / CI 场景可追加 `-y`、`-s '*'` 与 `-a <agents>`（如 `npx skills add zhouchangui/bot-dev-skills -a antigravity claude-code -s '*' -y`）。

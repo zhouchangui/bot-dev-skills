@@ -13,7 +13,7 @@ description: "End-to-end automated pipeline driver: orchestrates bot-think → b
 
 ## 断点嗅探、定级与跳步
 
-0. **断点续跑嗅探（Resume First）**：开工前检查规格目录（{{TRACKER_HINT}}）与 `git status` 是否有未完结的 `spec.md`、`issues/` 或收敛账本；若有，对齐进度直接从上次断点续跑，禁失忆重跑。
+0. **断点续跑嗅探（Resume First）**：开工前检查规格目录（{{TRACKER_HINT}}）与 `git status` 是否有未完结的 `spec.md`、`issues/` 或收敛账本；若有，对齐进度直接从上次断点续跑，禁失忆重跑。若当前目录无 `AGENTS.md`/`CLAUDE.md`，仅在首次输出或暂停时附 1 句提示（可按需先跑 `/bot-init`），不阻断流程。
 1. **10 秒定级并推进**（不问用户）：
    - **S 级（明确修复 / 纯文档或配置 / 单模块小改）**：确定性 bug、纯文档或纯配置可跳过 `think`/`plan`；凡涉及**新增功能、新入口、新开关或新模块**，开工前必过 30 秒**第一性原理必要性速审**（根目标 + 能否删改/零代码替代 + `Option 0`，存疑走硬闸门 #1）；涉及界面则同步按需读 `{{UI_CRAFT_PATH}}`。流程：`/bot-build`（或 `/bot-debug`）→ **收敛闭环（≤ 2 轮）** → `/bot-ship`。
    - **M 级（标准新功能 / 跨文件改动 / 重构）**：`/bot-think` → `/bot-plan` → `/bot-build` → **收敛闭环（≤ 3 轮）** → `/bot-ship`，并将 `AC-1..N` 与收敛账本落盘到 {{TRACKER_HINT}}。

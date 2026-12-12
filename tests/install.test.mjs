@@ -23,7 +23,7 @@ function makeTempDir(prefix = 'bot-skills-test-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-test('compileSkills builds all 9 bot-* skills + 1 router in pipeline order without hand-synced drift', () => {
+test('compileSkills builds all 10 bot-* skills + 1 router in pipeline order without hand-synced drift', () => {
   const result = compileSkills({
     sourceDir: srcRoot,
     hosts: ['dsh', 'agents', 'claude'],
@@ -34,16 +34,17 @@ test('compileSkills builds all 9 bot-* skills + 1 router in pipeline order witho
       rules: {
         global: ['禁止直接启动未打品牌的 DSH shell'],
         perStage: {
+          'bot-init': ['默认标注子仓远端与构建入口'],
           'bot-verify': ['桌面验收走 叩问.app，禁止浏览器加载 DSH Web UI'],
         },
       },
     },
   });
 
-  assert.equal(result.skills.length, 9);
+  assert.equal(result.skills.length, 10);
   assert.deepEqual(
     result.skills.map((s) => s.name),
-    ['bot-auto', 'bot-think', 'bot-plan', 'bot-build', 'bot-debug', 'bot-review', 'bot-verify', 'bot-ship', 'bot-retro'],
+    ['bot-init', 'bot-auto', 'bot-think', 'bot-plan', 'bot-build', 'bot-debug', 'bot-review', 'bot-verify', 'bot-ship', 'bot-retro'],
   );
 
   // Check host-specific stage path resolution inside bot-auto
@@ -52,25 +53,33 @@ test('compileSkills builds all 9 bot-* skills + 1 router in pipeline order witho
   assert.match(dshAuto.content, /\.dsh\/bot-stages\/<skill>\/SKILL\.md/);
   assert.match(agentsAuto.content, /\.agents\/skills\/<skill>\/SKILL\.md/);
 
-  // Check DSH router references all 9 stages inside .dsh/bot-stages/
+  // Check DSH router references all 10 stages inside .dsh/bot-stages/ with /bot-init first
   const dshRouter = result.outputs.find((o) => o.relPath === '.dsh/skills/bot/SKILL.md');
   assert.ok(dshRouter, 'dsh router must exist');
+  assert.match(dshRouter.content, /10 个阶段：\/bot-init → \/bot-auto/);
+  assert.match(dshRouter.content, /\| Pre\. 项目初始化 \| `\/bot-init` \|/);
   for (const skill of result.skills) {
     assert.match(dshRouter.content, new RegExp(`\\.dsh/bot-stages/${skill.name}/SKILL\\.md`));
   }
 
-  // Check perStage rule and global rule injected into bot-verify for agents
+  // Check perStage rule and global rule injected into bot-init and bot-verify
+  const agentsInit = result.outputs.find((o) => o.relPath === '.agents/skills/bot-init/SKILL.md');
+  const dshInit = result.outputs.find((o) => o.relPath === '.dsh/bot-stages/bot-init/SKILL.md');
   const agentsVerify = result.outputs.find((o) => o.relPath === '.agents/skills/bot-verify/SKILL.md');
-  assert.ok(agentsVerify);
+  assert.ok(agentsInit && dshInit && agentsVerify);
+  assert.match(agentsInit.content, /默认标注子仓远端与构建入口/);
+  assert.match(dshInit.content, /默认标注子仓远端与构建入口/);
   assert.match(agentsVerify.content, /禁止直接启动未打品牌的 DSH shell/);
   assert.match(agentsVerify.content, /桌面验收走 叩问\.app/);
   assert.match(agentsVerify.content, /pnpm test:local/);
   assert.match(agentsVerify.content, /pnpm check/);
 
-  // Check agents/openai.yaml emitted alongside SKILL.md
+  // Check agents/openai.yaml emitted alongside SKILL.md (including Pre. prefix stripped for bot-init)
   const agentsYaml = result.outputs.find((o) => o.relPath === '.agents/skills/bot-verify/agents/openai.yaml');
-  assert.ok(agentsYaml);
+  const initYaml = result.outputs.find((o) => o.relPath === '.agents/skills/bot-init/agents/openai.yaml');
+  assert.ok(agentsYaml && initYaml);
   assert.match(agentsYaml.content, /display_name:/);
+  assert.match(initYaml.content, /display_name: "bot-init · 项目初始化"/);
 });
 
 test('compileSkills rejects unknown hosts and description exceeding 1024 chars', () => {
@@ -288,10 +297,14 @@ test('installSkills works cleanly on a completely empty brand-new directory and 
       targetDir: blankRepo,
       hosts: ['dsh', 'agents', 'claude'],
     });
-    assert.equal(blankRes.outputs.length, 30);
-    assert.equal(blankRes.symlinks.length, 9);
+    assert.equal(blankRes.outputs.length, 33);
+    assert.equal(blankRes.symlinks.length, 10);
     assert.ok(fs.existsSync(path.join(blankRepo, '.dsh', 'skills', 'bot', 'SKILL.md')));
+    assert.ok(fs.existsSync(path.join(blankRepo, '.dsh', 'bot-stages', 'bot-init', 'SKILL.md')));
     assert.ok(fs.existsSync(path.join(blankRepo, '.dsh', 'bot-stages', 'bot-auto', 'references', 'ui-craft.md')));
+    assert.ok(fs.existsSync(path.join(blankRepo, '.agents', 'skills', 'bot-init', 'SKILL.md')));
+    assert.equal(fs.lstatSync(path.join(blankRepo, '.claude', 'skills', 'bot-init')).isSymbolicLink(), true);
+    assert.equal(fs.readlinkSync(path.join(blankRepo, '.claude', 'skills', 'bot-init')), '../../.agents/skills/bot-init');
     assert.ok(fs.existsSync(path.join(blankRepo, '.agents', 'skills', 'bot-auto', 'SKILL.md')));
     assert.ok(fs.existsSync(path.join(blankRepo, '.agents', 'skills', 'bot-auto', 'references', 'ui-craft.md')));
     assert.ok(fs.existsSync(path.join(blankRepo, '.claude', 'skills', 'bot-auto', 'references', 'ui-craft.md')));
@@ -354,7 +367,7 @@ test('installSkills refuses to write through a skill directory symlink escaping 
 
 test('skills.sh distribution in skills/ is in sync with templates/ and self-contained with zero unrendered placeholders', () => {
   const expected = compileSkillsDistribution({ sourceDir: srcRoot });
-  assert.equal(expected.skills.length, 9);
+  assert.equal(expected.skills.length, 10);
 
   // Verify no raw SKILL.md exists inside templates/ so skills.sh scanners never discover raw templates
   const templatesDir = path.join(srcRoot, 'templates');
@@ -413,9 +426,12 @@ test('skills.sh distribution in skills/ is in sync with templates/ and self-cont
 test('workflow refinements, 6 quality guardrails, frontier grilling, and modern native Web rules are rendered', () => {
   const result = compileSkills({
     sourceDir: srcRoot,
-    hosts: ['agents'],
+    hosts: ['dsh', 'agents', 'claude'],
+    claudeCopy: true,
   });
 
+  const init = result.outputs.find((o) => o.relPath === '.agents/skills/bot-init/SKILL.md');
+  const claudeInit = result.outputs.find((o) => o.relPath === '.claude/skills/bot-init/SKILL.md');
   const auto = result.outputs.find((o) => o.relPath === '.agents/skills/bot-auto/SKILL.md');
   const think = result.outputs.find((o) => o.relPath === '.agents/skills/bot-think/SKILL.md');
   const plan = result.outputs.find((o) => o.relPath === '.agents/skills/bot-plan/SKILL.md');
@@ -424,6 +440,31 @@ test('workflow refinements, 6 quality guardrails, frontier grilling, and modern 
   const review = result.outputs.find((o) => o.relPath === '.agents/skills/bot-review/SKILL.md');
   const verify = result.outputs.find((o) => o.relPath === '.agents/skills/bot-verify/SKILL.md');
   const uiCraft = result.outputs.find((o) => o.relPath === '.agents/skills/bot-auto/references/ui-craft.md');
+
+  // bot-init directory scanning, tech stack/coding rules, zero-secret/remote sanitization, symlink/bak & bidirectional nested Git guardrails
+  assert.ok(init && claudeInit);
+  assert.match(claudeInit.content, /`AskUserQuestion` 仅用于硬闸门与最终方案拍板/);
+  assert.match(init.content, /严禁向上嗅探父目录规范文档/);
+  assert.match(init.content, /跨切面基础库/);
+  assert.match(init.content, /Canonical（新代码）vs Legacy/);
+  assert.match(init.content, /严格遵守既有框架、架构、约束与目录分布/);
+  assert.match(init.content, /重复建设/);
+  assert.match(init.content, /尊重既有配置文件与规则/);
+  assert.match(init.content, /零密钥入上下文/);
+  assert.match(init.content, /严禁整文件读取/);
+  assert.match(init.content, /user:token@/);
+  assert.match(init.content, /若是软链先解除/);
+  assert.match(init.content, /AGENTS\.md\.bak/);
+  assert.match(init.content, /CLAUDE\.md\.bak/);
+  assert.match(init.content, /双向嵌套 Git 防护/);
+  assert.match(init.content, /rev-parse --show-toplevel/);
+  assert.match(init.content, /保留既有 `\.gitignore`/);
+  assert.match(init.content, /禁 `git add \.`/);
+  assert.match(init.content, /❓ Qn/);
+  assert.match(auto.content, /可按需先跑 `\/bot-init`/);
+  assert.match(plan.content, /对照 `AGENTS\.md`/);
+  assert.match(build.content, /先读 `AGENTS\.md`/);
+  assert.match(review.content, /对照 `AGENTS\.md`/);
 
   // Architectural consistency, Deep-Module Deletion Test, 4-tier seam strategy & Locality Guard
   assert.match(build.content, /同构一致性侦察/);
@@ -497,7 +538,7 @@ test('checkSkills and CLI --check detect clean sync, outdated files, stale dirs,
     assert.equal(claudeOnlyReport.ok, true);
     assert.equal(claudeOnlyReport.claudeCopy, false);
     assert.equal(claudeOnlyReport.checkedFiles, 0);
-    assert.equal(claudeOnlyReport.checkedSymlinks, 9);
+    assert.equal(claudeOnlyReport.checkedSymlinks, 10);
 
     // Partial install (dsh only, while .agents/skills is a symlink to external global skills like knock-marketing)
     installSkills({ sourceDir: srcRoot, targetDir: repoDshOnly, hosts: ['dsh'] });
@@ -514,6 +555,29 @@ test('checkSkills and CLI --check detect clean sync, outdated files, stale dirs,
       { encoding: 'utf8' },
     );
     assert.match(cliOk, /\[OK\]/);
+
+    // Simulate 9->10 upgrade drift (missing bot-init on an otherwise synced repo)
+    fs.rmSync(path.join(repoFull, '.agents', 'skills', 'bot-init'), { recursive: true, force: true });
+    fs.unlinkSync(path.join(repoFull, '.claude', 'skills', 'bot-init'));
+    const upgradeDrift = checkSkills({ sourceDir: srcRoot, targetDir: repoFull });
+    assert.equal(upgradeDrift.ok, false);
+    assert.ok(upgradeDrift.issues.some((i) => i.kind === 'missing' && i.relPath === '.agents/skills/bot-init/SKILL.md'));
+    assert.ok(upgradeDrift.issues.some((i) => i.kind === 'missing' && i.relPath === '.claude/skills/bot-init'));
+    installSkills({ sourceDir: srcRoot, targetDir: repoFull, hosts: ['dsh', 'agents', 'claude'] });
+
+    // Verify claudeCopy: true install + checkSkills round-trip
+    const repoClaudeCopy = makeTempDir('bot-check-claudecopy-');
+    try {
+      installSkills({ sourceDir: srcRoot, targetDir: repoClaudeCopy, hosts: ['claude'], claudeCopy: true });
+      const copyReport = checkSkills({ sourceDir: srcRoot, targetDir: repoClaudeCopy });
+      assert.equal(copyReport.ok, true);
+      assert.equal(copyReport.claudeCopy, true);
+      assert.deepEqual(copyReport.hosts, ['claude']);
+      assert.equal(copyReport.checkedFiles, 11);
+      assert.equal(copyReport.checkedSymlinks, 0);
+    } finally {
+      fs.rmSync(repoClaudeCopy, { recursive: true, force: true });
+    }
 
     // Introduce drift (tampered file + stale bot-* directory + broken symlink including missing bot-auto)
     fs.appendFileSync(path.join(repoFull, '.agents', 'skills', 'bot-auto', 'SKILL.md'), '\n<!-- drift -->\n');
@@ -559,7 +623,7 @@ test('rendered skills enforce token/size budgets and single-source UI/modern-Web
 
   const dist = compileSkillsDistribution({ sourceDir: srcRoot });
   const skillDocs = dist.outputs.filter((o) => o.relPath.endsWith('/SKILL.md'));
-  assert.equal(skillDocs.length, 9);
+  assert.equal(skillDocs.length, 10);
 
   let totalSkillBytes = 0;
   const duplicatedUiSyntax = /(field-sizing: content|interpolate-size: allow-keywords|max-height: 9999px|keyCode === 229|卡片套卡片|\bpreamble\b)/;
@@ -573,5 +637,13 @@ test('rendered skills enforce token/size budgets and single-source UI/modern-Web
       `${doc.relPath} duplicates ui-craft.md syntax or leaks internal wording: ${doc.content.match(duplicatedUiSyntax)?.[0]}`,
     );
   }
-  assert.ok(totalSkillBytes <= 52000, `Total compiled 9 skills exceed 52000B budget (${totalSkillBytes}B)`);
+  assert.ok(totalSkillBytes <= 58000, `Total compiled 10 skills exceed 58000B budget (${totalSkillBytes}B)`);
+
+  // Enforce single-skill 8500B budget across ALL hosts (including dsh's longer toolNotes and claudeCopy)
+  const allHosts = compileSkills({ sourceDir: srcRoot, hosts: ['dsh', 'agents', 'claude'], claudeCopy: true });
+  for (const out of allHosts.outputs) {
+    if (!out.relPath.endsWith('/SKILL.md') || out.relPath === '.dsh/skills/bot/SKILL.md') continue;
+    const bytes = Buffer.byteLength(out.content, 'utf8');
+    assert.ok(bytes <= 8500, `${out.relPath} exceeds 8500B all-host token budget (${bytes}B)`);
+  }
 });
