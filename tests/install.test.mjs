@@ -461,6 +461,18 @@ test('workflow refinements, 6 quality guardrails, frontier grilling, and modern 
   assert.match(init.content, /保留既有 `\.gitignore`/);
   assert.match(init.content, /禁 `git add \.`/);
   assert.match(init.content, /❓ Qn/);
+  assert.match(init.content, /主链路入口/);
+  assert.match(init.content, /离线快测/);
+  assert.match(init.content, /CONTRIBUTING\.md/);
+  assert.match(init.content, /\.cursor\/rules\//);
+  assert.match(init.content, /增量刷新/);
+  assert.match(init.content, /漂移清单/);
+  assert.match(init.content, /预计轮次与题数/);
+  assert.match(init.content, /推断，待确认/);
+  assert.match(init.content, /\.git\/info\/exclude/);
+  assert.match(init.content, /Gotchas/);
+  assert.match(init.content, /完整正文/);
+  assert.match(init.content, /保留\/增删对照/);
   assert.match(auto.content, /可按需先跑 `\/bot-init`/);
   assert.match(plan.content, /对照 `AGENTS\.md`/);
   assert.match(build.content, /先读 `AGENTS\.md`/);

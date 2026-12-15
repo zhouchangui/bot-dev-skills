@@ -1,3 +1,3 @@
 interface:
   display_name: "bot-init · 项目初始化"
-  short_description: "Scan target directory and below to create/refresh a concise, tree-structured AGENTS.md (stack, architecture/coding rules"
+  short_description: "Scan targetDir and below to create/refresh a concise tree-structured AGENTS.md (stack, entrypoint/flow, coding rules, ti"
