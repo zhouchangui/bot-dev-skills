@@ -29,6 +29,6 @@ description: "Ship workflow: sync base branch, re-run full verification, update 
 1. **前置净空确认与基线同步**：
    - 确认 `/bot-review`（含 `Test-Lock` 与外科手术修复）后已在最新代码上跑通 `/bot-verify`（项目 typecheck/test 全绿 + 零新增告警与脏文件）；
    - **特性分支 / PR 模式**：同步最新主干基线，解冲突后重跑 `/bot-verify`；**本地单仓模式**：核对 `git status` 与 commit 范围即可。
-2. **文档与台账同步**：更新受影响 README / 架构文档 / `CHANGELOG.md`（仅写真实可见变化）；超范围改进记入延后待办或 项目 `.scratch/` 或 issue tracker，不硬塞当前提交。
-3. **证据驱动交付摘要**：简述动机与范围、附最小实测证据（命令/计数/净空/Before-After），并复核 `Two-way` 或 `One-way door`（后者附兼容迁移与回滚验证结论）。
-4. **硬闸门 #3**：`git push`、建/合 PR、发版构建或上线前，必暂停展示目标分支、摘要与命令，获确认后再执行。
+2. **文档与台账同步**：更新受影响 README / `AGENTS.md`（若目录、命令或约束变化）/ 架构文档 / `CHANGELOG.md`（仅写真实可见变化）；超范围改进记入延后待办或 项目 `.scratch/` 或 issue tracker，不硬塞当前提交。
+3. **证据驱动交付摘要与低信心摊牌**：简述动机与范围、附最小实测证据（命令/计数/净空/Before-After），复核 `Two-way` 或 `One-way door`（后者附兼容迁移与回滚验证结论），并**原样透传 `/bot-review` 的残余四视角反思**（前提存疑点、用户可能忽略的盲区、执行短板与最没信心的 1–2 点；M/L 级必带，S 级有风险才列，禁报喜不报忧；若本轮跳过 `/bot-review` 则在此就地补做事前验尸自检，能先查清补修的先修完再摊牌）。
+4. **硬闸门 #3**：`git push`、建/合 PR、发版构建或上线前，必暂停展示目标分支、证据摘要、残余低信心风险与待执行命令，获确认后再执行。

@@ -439,6 +439,7 @@ test('workflow refinements, 6 quality guardrails, frontier grilling, and modern 
   const debug = result.outputs.find((o) => o.relPath === '.agents/skills/bot-debug/SKILL.md');
   const review = result.outputs.find((o) => o.relPath === '.agents/skills/bot-review/SKILL.md');
   const verify = result.outputs.find((o) => o.relPath === '.agents/skills/bot-verify/SKILL.md');
+  const ship = result.outputs.find((o) => o.relPath === '.agents/skills/bot-ship/SKILL.md');
   const uiCraft = result.outputs.find((o) => o.relPath === '.agents/skills/bot-auto/references/ui-craft.md');
 
   // bot-init directory scanning, tech stack/coding rules, zero-secret/remote sanitization, symlink/bak & bidirectional nested Git guardrails
@@ -473,10 +474,23 @@ test('workflow refinements, 6 quality guardrails, frontier grilling, and modern 
   assert.match(init.content, /Gotchas/);
   assert.match(init.content, /完整正文/);
   assert.match(init.content, /保留\/增删对照/);
+  assert.match(init.content, /最没把握或前提存疑之处/);
   assert.match(auto.content, /可按需先跑 `\/bot-init`/);
   assert.match(plan.content, /对照 `AGENTS\.md`/);
   assert.match(build.content, /先读 `AGENTS\.md`/);
   assert.match(review.content, /对照 `AGENTS\.md`/);
+
+  // Runtime four-angle reflection protocol (anti-sycophancy premise falsification, blind spots, execution gaps, lowest confidence)
+  assert.ok(ship);
+  assert.match(think.content, /拍板前反思（反迎合与低信心交底）/);
+  assert.match(think.content, /前提证伪/);
+  assert.match(review.content, /交付前四视角反思（事前验尸）/);
+  assert.match(review.content, /前提证伪（反迎合）/);
+  assert.match(review.content, /禁把偷懒包装成风险甩给用户/);
+  assert.match(ship.content, /证据驱动交付摘要与低信心摊牌/);
+  assert.match(ship.content, /原样透传 `\/bot-review` 的残余四视角反思/);
+  assert.match(ship.content, /若本轮跳过 `\/bot-review` 则在此就地补做事前验尸自检/);
+  assert.match(ship.content, /`AGENTS\.md`/);
 
   // Architectural consistency, Deep-Module Deletion Test, 4-tier seam strategy & Locality Guard
   assert.match(build.content, /同构一致性侦察/);
@@ -649,7 +663,7 @@ test('rendered skills enforce token/size budgets and single-source UI/modern-Web
       `${doc.relPath} duplicates ui-craft.md syntax or leaks internal wording: ${doc.content.match(duplicatedUiSyntax)?.[0]}`,
     );
   }
-  assert.ok(totalSkillBytes <= 58000, `Total compiled 10 skills exceed 58000B budget (${totalSkillBytes}B)`);
+  assert.ok(totalSkillBytes <= 60000, `Total compiled 10 skills exceed 60000B budget (${totalSkillBytes}B)`);
 
   // Enforce single-skill 8500B budget across ALL hosts (including dsh's longer toolNotes and claudeCopy)
   const allHosts = compileSkills({ sourceDir: srcRoot, hosts: ['dsh', 'agents', 'claude'], claudeCopy: true });
