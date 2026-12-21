@@ -33,5 +33,5 @@ description: "Verification gate before shipping: run project check/test/smoke co
    - 无硬编码密钥且不进日志/报错/URL；鉴权 Fail-Closed + 服务端二次校验归属权；
    - SQL/Shell 参数化、不可信 HTML 经 Sanitizer/Trusted Types（禁裸 `innerHTML`）、外链 CDN 带 SRI、`path.resolve`/`realpathSync` 防穿越、防 SSRF、外部请求设超时与非 2xx 处理。
 3. **测试真伪与跨层往返核对**：确认新测试保护公开边界与失败路径（反转分支必红，非 smoke-only），且跨层契约改动含至少 1 条无 Mock 真实往返测试。
-4. **零新增噪音与工作区净空（Zero Net-New Warnings & Diff Hygiene）**：退出码 `0` 仍须核查无新增 `Warning / Deprecation / UnhandledRejection / console.error`；对照 `git status` / `git diff` 确认无调试打印、Spike 临时文件或孤儿/死文件。
+4. **零新增噪音与工作区净空（Zero Net-New Warnings & Diff Hygiene）**：退出码 `0` 仍须核查无新增 `Warning / Deprecation / UnhandledRejection / console.error`；对照 `git status` / `git diff` 确认无调试打印、Spike 临时文件或孤儿/死文件；重命名/新增源码必核对 `git status --untracked-files=all` 防本地编译“假绿”，且 JS/TS 变更不得仅以 `node --check` 替代未定义符号检查。
 5. **证据格式**：如实列明**实际命令 + 通过/失败/跳过计数 + 新增告警与净空结论 + 未覆盖项与原因**，禁用旧截图或记忆替代实测。

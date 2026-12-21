@@ -531,6 +531,9 @@ test('workflow refinements, 6 quality guardrails, frontier grilling, and modern 
   assert.match(auto.content, /Surgical Fix Budget/);
   assert.match(review.content, /热路径复杂度与 I\/O 放大/);
   assert.match(verify.content, /Zero Net-New Warnings & Diff Hygiene/);
+  assert.match(verify.content, /git status --untracked-files=all/);
+  assert.match(verify.content, /node --check/);
+  assert.match(auto.content, /跨多仓\/大范围改造时，未明确批准方案与分支前不得凭简短回复提前建分支或提交/);
 
   // Modern Web Platform native primitives & anti-legacy hacks
   assert.match(uiCraft.content, /Baseline Widely Available/);
