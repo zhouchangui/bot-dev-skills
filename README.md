@@ -37,13 +37,13 @@
 | `/bot-think` | 1. 构思与澄清 | **第一性原理功能必要性审查（反 XY Problem / 减法四问 / Cut List / Option 0）**、**决策树多轮前沿深度追问（术语挑刺 + 极端场景拷问 + 零静默假设）**、**拍板前反迎合与低信心反思**、**双模式设计系统定调（Marketing vs Workbench，`DESIGN.md`/HTML 预览）**、2–3 套备选方案、`GLOSSARY.md`/ADR/设计落盘 | **闸门 #1** |
 | `/bot-plan` | 2. 规格与切片 | **同构一致性基线**、**深模块删除检验与四档依赖接缝**、**前置 `One-way door` 识别**、ASCII 数据流与故障点、**UI 双模式五态 / Skeleton Test**、带 `Touched Paths` 的垂直切片 | **闸门 #1**（新增大改时） |
 | `/bot-build` | 3. 极简实现（TDD 分流） | **同构侦察与跨入口私引禁令** + 复用阶梯 + 公开接缝 TDD / Spike / **现代原生 Web 与 UI 工艺** + 删除检验与局部性收口 | **闸门 #2**（建分支前） |
-| `/bot-debug` | 4. 根因调试 | 先复现稳定红灯 → 单一公共根因点修复（遇浅模块散弹牵连时收口）→ 回归锁定 | — |
-| `/bot-review` | 5. 多维合入评审 | **目标验收矩阵** + 对抗/复杂度视角 + **同构一致性/Spec/Standards** + **深模块删除检验与冗余审计** + **UI 与现代原生 Web 审计** + **交付前四视角事前验尸反思（反迎合前提证伪 / 用户盲区 / 执行短板 / 最没信心点）**（`P0/P1/P2` + 冷视角子代理 + `Test-Lock`） | **闸门 #1**（重大改动时） |
-| `/bot-verify` | 6. 校验与安全门禁 | 基线测试必跑 + 按影响面端到端验收 + 跨层往返核对 + 敏感面安全自检 + 零新增告警与工作区净空 | — |
-| `/bot-ship` | 7. 交付与发布 | PR/单仓双模式同步、文档/`AGENTS.md` 与 `CHANGELOG.md` 收口、`One-way door` 迁移回滚复核、证据摘要与**残余低信心风险摊牌** | **闸门 #3**（推送/合并前） |
+| `/bot-debug` | 4. 根因调试 | 先复现稳定红灯（Web 页面 Bug 必先截 `before-*.png`）→ 单一公共根因点修复（遇浅模块散弹牵连时收口）→ 回归锁定（Web 必做同条件 `after-*.png` 读图对比） | — |
+| `/bot-review` | 5. 多维合入评审 | **目标验收矩阵** + 对抗/复杂度视角 + **同构一致性/Spec/Standards** + **深模块删除检验与冗余审计** + **UI 与现代原生 Web 审计（含页面截图/Before-After 实证）** + **交付前四视角事前验尸反思（反迎合前提证伪 / 用户盲区 / 执行短板 / 最没信心点）**（`P0/P1/P2` + 冷视角子代理 + `Test-Lock`） | **闸门 #1**（重大改动时） |
+| `/bot-verify` | 6. 校验与安全门禁 | 基线测试必跑 + 按影响面端到端验收（Web 页面按 `web-verify.md` 走四级工具阶梯、强制真机截图读图与运行态零报错）+ 跨层往返核对 + 敏感面安全自检 + 零新增告警与工作区净空 | — |
+| `/bot-ship` | 7. 交付与发布 | PR/单仓双模式同步、文档/`AGENTS.md` 与 `CHANGELOG.md` 收口、`One-way door` 迁移回滚复核、证据摘要（Web 附仓外截图与 Before/After 路径）与**残余低信心风险摊牌** | **闸门 #3**（推送/合并前） |
 | `/bot-retro` | 8. 复盘与环境进化 | 把机械失误下沉为 linter/hook/测试，清理无效文本，进化模板 | — |
 
-> 注：本仓 `skills/` 目录为已编译、零占位符的 **Agent Skills / `skills.sh` 标准分发产物**（含每个 UI 相关技能内置的 `references/ui-craft.md`），仅在任务涉及界面/官网/样式/交互时按需读取，纯后端/CLI 任务零开销；源码模板统一维护在 `templates/`。
+> 注：本仓 `skills/` 目录为已编译、零占位符的 **Agent Skills / `skills.sh` 标准分发产物**（按需内置 `references/ui-craft.md` 与 `references/web-verify.md`），仅在任务涉及界面/Web 页面时按需读取，纯后端/CLI 任务零开销；源码模板统一维护在 `templates/`。
 
 ---
 
@@ -63,7 +63,7 @@ npx skills add zhouchangui/bot-dev-skills -g
 # 查看仓库提供的技能清单
 npx skills add zhouchangui/bot-dev-skills --list
 
-# 仅按需安装单个或指定技能（各技能均自包含所需 references/ui-craft.md）
+# 仅按需安装单个或指定技能（各技能均自包含所需 references/ui-craft.md 与 references/web-verify.md）
 npx skills add zhouchangui/bot-dev-skills --skill bot-init --skill bot-auto --skill bot-think
 ```
 

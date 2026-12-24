@@ -103,6 +103,19 @@ test('compileSkills rejects unknown hosts and description exceeding 1024 chars',
   } finally {
     fs.rmSync(tmpSrc, { recursive: true, force: true });
   }
+
+  // Missing declared shared reference template must fail fast instead of emitting dangling paths
+  const tmpMissingRef = makeTempDir('bot-src-missing-ref-');
+  try {
+    fs.cpSync(srcRoot, tmpMissingRef, { recursive: true });
+    fs.unlinkSync(path.join(tmpMissingRef, 'templates', 'web-verify.md'));
+    assert.throws(
+      () => compileSkills({ sourceDir: tmpMissingRef, hosts: ['agents'] }),
+      /Missing shared reference template/,
+    );
+  } finally {
+    fs.rmSync(tmpMissingRef, { recursive: true, force: true });
+  }
 });
 
 test('safetyGuard blocks writes into protected system DSH/tianji paths including symlinks', () => {
@@ -243,12 +256,38 @@ test('rendered skills are self-contained with zero leaked external skill referen
   const agentsUiCraft = result.outputs.find((o) => o.relPath === '.agents/skills/bot-auto/references/ui-craft.md');
   const dshUiCraft = result.outputs.find((o) => o.relPath === '.dsh/bot-stages/bot-auto/references/ui-craft.md');
   const claudeUiCraft = result.outputs.find((o) => o.relPath === '.claude/skills/bot-auto/references/ui-craft.md');
+  const agentsWebVerify = result.outputs.find((o) => o.relPath === '.agents/skills/bot-auto/references/web-verify.md');
+  const dshWebVerify = result.outputs.find((o) => o.relPath === '.dsh/bot-stages/bot-auto/references/web-verify.md');
+  const claudeWebVerify = result.outputs.find((o) => o.relPath === '.claude/skills/bot-auto/references/web-verify.md');
 
   const dshThink = result.outputs.find((o) => o.relPath === '.dsh/bot-stages/bot-think/SKILL.md');
   const claudeThink = result.outputs.find((o) => o.relPath === '.claude/skills/bot-think/SKILL.md');
   const dshRouter = result.outputs.find((o) => o.relPath === '.dsh/skills/bot/SKILL.md');
 
-  assert.ok(agentsUiCraft && dshUiCraft && claudeUiCraft && dshThink && claudeThink && dshRouter);
+  assert.ok(
+    agentsUiCraft &&
+      dshUiCraft &&
+      claudeUiCraft &&
+      agentsWebVerify &&
+      dshWebVerify &&
+      claudeWebVerify &&
+      dshThink &&
+      claudeThink &&
+      dshRouter,
+  );
+  assert.match(agentsWebVerify.content, /@playwright\/cli/);
+  assert.match(agentsWebVerify.content, /playwright-cli install-browser chromium/);
+  assert.match(agentsWebVerify.content, /四级降级阶梯/);
+  assert.match(agentsWebVerify.content, /-s=<session>/);
+  assert.match(agentsWebVerify.content, /--headed/);
+  assert.match(agentsWebVerify.content, /detach/);
+  assert.match(agentsWebVerify.content, /file:\/\//);
+  assert.match(agentsWebVerify.content, /state-load/);
+  assert.match(agentsWebVerify.content, /before-\*\.png/);
+  assert.match(agentsWebVerify.content, /after-\*\.png/);
+  assert.match(agentsWebVerify.content, /当前模型无法看图/);
+  assert.match(agentsWebVerify.content, /\/tmp\/bot-verify\//);
+  assert.match(agentsWebVerify.content, /线上生产 URL/);
   assert.match(agentsUiCraft.content, /Skeleton Test/);
   assert.match(agentsUiCraft.content, /卡片套卡片/);
   assert.match(agentsUiCraft.content, /cubic-bezier\(0\.23, 1, 0\.32, 1\)/);
@@ -297,17 +336,20 @@ test('installSkills works cleanly on a completely empty brand-new directory and 
       targetDir: blankRepo,
       hosts: ['dsh', 'agents', 'claude'],
     });
-    assert.equal(blankRes.outputs.length, 33);
+    assert.equal(blankRes.outputs.length, 35);
     assert.equal(blankRes.symlinks.length, 10);
     assert.ok(fs.existsSync(path.join(blankRepo, '.dsh', 'skills', 'bot', 'SKILL.md')));
     assert.ok(fs.existsSync(path.join(blankRepo, '.dsh', 'bot-stages', 'bot-init', 'SKILL.md')));
     assert.ok(fs.existsSync(path.join(blankRepo, '.dsh', 'bot-stages', 'bot-auto', 'references', 'ui-craft.md')));
+    assert.ok(fs.existsSync(path.join(blankRepo, '.dsh', 'bot-stages', 'bot-auto', 'references', 'web-verify.md')));
     assert.ok(fs.existsSync(path.join(blankRepo, '.agents', 'skills', 'bot-init', 'SKILL.md')));
     assert.equal(fs.lstatSync(path.join(blankRepo, '.claude', 'skills', 'bot-init')).isSymbolicLink(), true);
     assert.equal(fs.readlinkSync(path.join(blankRepo, '.claude', 'skills', 'bot-init')), '../../.agents/skills/bot-init');
     assert.ok(fs.existsSync(path.join(blankRepo, '.agents', 'skills', 'bot-auto', 'SKILL.md')));
     assert.ok(fs.existsSync(path.join(blankRepo, '.agents', 'skills', 'bot-auto', 'references', 'ui-craft.md')));
+    assert.ok(fs.existsSync(path.join(blankRepo, '.agents', 'skills', 'bot-auto', 'references', 'web-verify.md')));
     assert.ok(fs.existsSync(path.join(blankRepo, '.claude', 'skills', 'bot-auto', 'references', 'ui-craft.md')));
+    assert.ok(fs.existsSync(path.join(blankRepo, '.claude', 'skills', 'bot-auto', 'references', 'web-verify.md')));
     assert.ok(fs.existsSync(path.join(blankRepo, '.agents', 'skills', 'bot-think', 'SKILL.md')));
     assert.equal(fs.lstatSync(path.join(blankRepo, '.claude', 'skills', 'bot-think')).isSymbolicLink(), true);
 
@@ -334,10 +376,15 @@ test('installSkills into homedir prefixes stage and ui-craft paths with ~/ and s
 
   const agentsAuto = res.outputs.find((o) => o.relPath === '.agents/skills/bot-auto/SKILL.md');
   const agentsBuild = res.outputs.find((o) => o.relPath === '.agents/skills/bot-build/SKILL.md');
-  assert.ok(agentsAuto && agentsBuild);
+  const agentsVerify = res.outputs.find((o) => o.relPath === '.agents/skills/bot-verify/SKILL.md');
+  const agentsInit = res.outputs.find((o) => o.relPath === '.agents/skills/bot-init/SKILL.md');
+  assert.ok(agentsAuto && agentsBuild && agentsVerify && agentsInit);
   assert.match(agentsAuto.content, /~\/\.agents\/skills\/<skill>\/SKILL\.md/);
   assert.match(agentsAuto.content, /~\/\.agents\/skills\/bot-auto\/references\/ui-craft\.md/);
+  assert.match(agentsAuto.content, /~\/\.agents\/skills\/bot-auto\/references\/web-verify\.md/);
   assert.match(agentsBuild.content, /~\/\.agents\/skills\/bot-auto\/references\/ui-craft\.md/);
+  assert.match(agentsVerify.content, /~\/\.agents\/skills\/bot-auto\/references\/web-verify\.md/);
+  assert.match(agentsInit.content, /~\/\.agents\/skills\/bot-auto\/references\/web-verify\.md/);
 
   assert.throws(
     () => installSkills({ sourceDir: srcRoot, targetDir: home, hosts: ['dsh'], dryRun: true }),
@@ -403,21 +450,33 @@ test('skills.sh distribution in skills/ is in sync with templates/ and self-cont
   // Verify portable paths in skills.sh build (works in both local and global installs + single-skill installs)
   const autoSkill = expected.outputs.find((o) => o.relPath === 'skills/bot-auto/SKILL.md');
   const thinkSkill = expected.outputs.find((o) => o.relPath === 'skills/bot-think/SKILL.md');
+  const verifySkill = expected.outputs.find((o) => o.relPath === 'skills/bot-verify/SKILL.md');
   assert.match(autoSkill.content, /\.\.\/<skill>\/SKILL\.md/);
   assert.match(autoSkill.content, /`references\/ui-craft\.md`/);
+  assert.match(autoSkill.content, /`references\/web-verify\.md`/);
   assert.match(thinkSkill.content, /`references\/ui-craft\.md`/);
+  assert.match(verifySkill.content, /`references\/web-verify\.md`/);
   for (const uiSkill of ['bot-auto', 'bot-think', 'bot-plan', 'bot-build', 'bot-review']) {
     assert.ok(expectedRelPaths.has(`skills/${uiSkill}/references/ui-craft.md`));
   }
+  for (const webSkill of ['bot-init', 'bot-auto', 'bot-debug', 'bot-verify', 'bot-review', 'bot-ship']) {
+    assert.ok(expectedRelPaths.has(`skills/${webSkill}/references/web-verify.md`));
+  }
 
-  // Verify buildSkillsDistribution cleans stale bot-* directories cleanly in an isolated copy
+  // Verify buildSkillsDistribution cleans stale bot-* directories and stale skill reference files cleanly
   const tmpSrc = makeTempDir('bot-dist-build-');
   try {
     fs.cpSync(srcRoot, tmpSrc, { recursive: true });
     fs.mkdirSync(path.join(tmpSrc, 'skills', 'bot-stale-old'), { recursive: true });
     fs.writeFileSync(path.join(tmpSrc, 'skills', 'bot-stale-old', 'SKILL.md'), '# stale\n');
+    fs.mkdirSync(path.join(tmpSrc, 'skills', 'bot-retro', 'references'), { recursive: true });
+    fs.writeFileSync(path.join(tmpSrc, 'skills', 'bot-retro', 'references', 'web-verify.md'), '# stale ref\n');
+    fs.writeFileSync(path.join(tmpSrc, 'skills', 'bot-verify', 'references', 'orphan.md'), '# orphan\n');
     buildSkillsDistribution({ sourceDir: tmpSrc });
     assert.equal(fs.existsSync(path.join(tmpSrc, 'skills', 'bot-stale-old')), false);
+    assert.equal(fs.existsSync(path.join(tmpSrc, 'skills', 'bot-retro', 'references')), false);
+    assert.equal(fs.existsSync(path.join(tmpSrc, 'skills', 'bot-verify', 'references', 'orphan.md')), false);
+    assert.equal(fs.existsSync(path.join(tmpSrc, 'skills', 'bot-verify', 'references', 'web-verify.md')), true);
   } finally {
     fs.rmSync(tmpSrc, { recursive: true, force: true });
   }
@@ -479,6 +538,21 @@ test('workflow refinements, 6 quality guardrails, frontier grilling, and modern 
   assert.match(plan.content, /对照 `AGENTS\.md`/);
   assert.match(build.content, /先读 `AGENTS\.md`/);
   assert.match(review.content, /对照 `AGENTS\.md`/);
+
+  // Web page verification, playwright-cli onboarding/fallback, screenshot visual inspection & Bug Before/After comparison
+  assert.match(init.content, /playwright-cli/);
+  assert.match(init.content, /\.agents\/skills\/bot-auto\/references\/web-verify\.md/);
+  assert.match(auto.content, /\.agents\/skills\/bot-auto\/references\/web-verify\.md/);
+  assert.match(debug.content, /before-\*\.png/);
+  assert.match(debug.content, /after-\*\.png/);
+  assert.match(debug.content, /\.agents\/skills\/bot-auto\/references\/web-verify\.md/);
+  assert.match(verify.content, /强制截图并实际读图目检/);
+  assert.match(verify.content, /Before\/After/);
+  assert.match(verify.content, /\.agents\/skills\/bot-auto\/references\/web-verify\.md/);
+  assert.match(review.content, /Web 擅自跳过截图\/Before-After（含降级未标红）/);
+  assert.match(review.content, /涉 Web 页面另对照 `\.agents\/skills\/bot-auto\/references\/web-verify\.md`/);
+  assert.match(ship.content, /Before\/After 路径/);
+  assert.match(ship.content, /\.agents\/skills\/bot-auto\/references\/web-verify\.md/);
 
   // Runtime four-angle reflection protocol (anti-sycophancy premise falsification, blind spots, execution gaps, lowest confidence)
   assert.ok(ship);
@@ -594,7 +668,7 @@ test('checkSkills and CLI --check detect clean sync, outdated files, stale dirs,
     assert.ok(upgradeDrift.issues.some((i) => i.kind === 'missing' && i.relPath === '.claude/skills/bot-init'));
     installSkills({ sourceDir: srcRoot, targetDir: repoFull, hosts: ['dsh', 'agents', 'claude'] });
 
-    // Verify claudeCopy: true install + checkSkills round-trip
+    // Verify claudeCopy: true install + checkSkills round-trip (including reference drift detection)
     const repoClaudeCopy = makeTempDir('bot-check-claudecopy-');
     try {
       installSkills({ sourceDir: srcRoot, targetDir: repoClaudeCopy, hosts: ['claude'], claudeCopy: true });
@@ -602,11 +676,33 @@ test('checkSkills and CLI --check detect clean sync, outdated files, stale dirs,
       assert.equal(copyReport.ok, true);
       assert.equal(copyReport.claudeCopy, true);
       assert.deepEqual(copyReport.hosts, ['claude']);
-      assert.equal(copyReport.checkedFiles, 11);
+      assert.equal(copyReport.checkedFiles, 12);
       assert.equal(copyReport.checkedSymlinks, 0);
+
+      fs.unlinkSync(path.join(repoClaudeCopy, '.claude', 'skills', 'bot-auto', 'references', 'web-verify.md'));
+      const missingRefReport = checkSkills({ sourceDir: srcRoot, targetDir: repoClaudeCopy });
+      assert.equal(missingRefReport.ok, false);
+      assert.ok(
+        missingRefReport.issues.some(
+          (i) => i.kind === 'missing' && i.relPath === '.claude/skills/bot-auto/references/web-verify.md',
+        ),
+      );
     } finally {
       fs.rmSync(repoClaudeCopy, { recursive: true, force: true });
     }
+
+    // Verify checkSkills catches missing/tampered web-verify.md on dsh and agents
+    fs.unlinkSync(path.join(repoFull, '.dsh', 'bot-stages', 'bot-auto', 'references', 'web-verify.md'));
+    fs.appendFileSync(path.join(repoFull, '.agents', 'skills', 'bot-auto', 'references', 'web-verify.md'), '\n<!-- drift -->\n');
+    const refDrift = checkSkills({ sourceDir: srcRoot, targetDir: repoFull });
+    assert.equal(refDrift.ok, false);
+    assert.ok(
+      refDrift.issues.some((i) => i.kind === 'missing' && i.relPath === '.dsh/bot-stages/bot-auto/references/web-verify.md'),
+    );
+    assert.ok(
+      refDrift.issues.some((i) => i.kind === 'outdated' && i.relPath === '.agents/skills/bot-auto/references/web-verify.md'),
+    );
+    installSkills({ sourceDir: srcRoot, targetDir: repoFull, hosts: ['dsh', 'agents', 'claude'] });
 
     // Introduce drift (tampered file + stale bot-* directory + broken symlink including missing bot-auto)
     fs.appendFileSync(path.join(repoFull, '.agents', 'skills', 'bot-auto', 'SKILL.md'), '\n<!-- drift -->\n');
@@ -647,23 +743,25 @@ test('checkSkills and CLI --check detect clean sync, outdated files, stale dirs,
 test('rendered skills enforce token/size budgets and single-source UI/modern-Web rules without internal leaks', () => {
   const preambleBytes = fs.statSync(path.join(srcRoot, 'templates', 'preamble.md')).size;
   const uiCraftBytes = fs.statSync(path.join(srcRoot, 'templates', 'ui-craft.md')).size;
+  const webVerifyBytes = fs.statSync(path.join(srcRoot, 'templates', 'web-verify.md')).size;
   assert.ok(preambleBytes <= 1900, `templates/preamble.md too large (${preambleBytes}B > 1900B)`);
   assert.ok(uiCraftBytes <= 7500, `templates/ui-craft.md too large (${uiCraftBytes}B > 7500B)`);
+  assert.ok(webVerifyBytes <= 4500, `templates/web-verify.md too large (${webVerifyBytes}B > 4500B)`);
 
   const dist = compileSkillsDistribution({ sourceDir: srcRoot });
   const skillDocs = dist.outputs.filter((o) => o.relPath.endsWith('/SKILL.md'));
   assert.equal(skillDocs.length, 10);
 
   let totalSkillBytes = 0;
-  const duplicatedUiSyntax = /(field-sizing: content|interpolate-size: allow-keywords|max-height: 9999px|keyCode === 229|卡片套卡片|\bpreamble\b)/;
+  const duplicatedRefSyntax = /(field-sizing: content|interpolate-size: allow-keywords|max-height: 9999px|keyCode === 229|卡片套卡片|\bpreamble\b|playwright-cli install-browser|state-load|-s=<session>|\/tmp\/bot-verify\/)/;
   for (const doc of skillDocs) {
     const bytes = Buffer.byteLength(doc.content, 'utf8');
     totalSkillBytes += bytes;
     assert.ok(bytes <= 8500, `${doc.relPath} exceeds 8500B token budget (${bytes}B)`);
     assert.equal(
-      duplicatedUiSyntax.test(doc.content),
+      duplicatedRefSyntax.test(doc.content),
       false,
-      `${doc.relPath} duplicates ui-craft.md syntax or leaks internal wording: ${doc.content.match(duplicatedUiSyntax)?.[0]}`,
+      `${doc.relPath} duplicates reference syntax or leaks internal wording: ${doc.content.match(duplicatedRefSyntax)?.[0]}`,
     );
   }
   assert.ok(totalSkillBytes <= 60000, `Total compiled 10 skills exceed 60000B budget (${totalSkillBytes}B)`);
